@@ -23,6 +23,6 @@ See `heatmap/data-contract.md` in the attached Project for the full record.
 
 ## Deploying
 
-Upload `index.html` to the `HeatMapV08` folder on the web host, then hard
+Upload `index.html` to the `HeatMapV09` folder on the web host, then hard
 refresh. Delete the stale `data/` folder there: while it exists, any revert of
 index.html lands back on it and reports LIVE.
