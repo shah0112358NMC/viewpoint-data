@@ -1971,7 +1971,13 @@ function lineChart(ser,e,months){
    union records, and its stylesheet uses .brand, .dek and ids
    like #map and #card, which would collide with this page.
    ========================================================= */
-var ELECTION_URL = "/ElectionMapV03/";   /* live deployment on the same host */
+var ELECTION_URL = "https://neomindconsortium.xyz/ElectionMapV03/";
+/* FULL url on purpose, not the root-relative "/ElectionMapV03/". A root-relative
+   path resolves against whatever served the page, so it works on the host and
+   breaks the moment the file is opened from disk (file:///ElectionMapV03/ does
+   not exist) - which is exactly how this page gets checked before an upload.
+   The full url works from disk, from the host, and from anywhere else it is
+   ever served. Change it here if the election map moves. */
 var electionAsked = false;
 
 function renderElection(){
