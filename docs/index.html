@@ -1035,12 +1035,16 @@ function renderShell(){
     var n=(i+1)<10?"0"+(i+1):String(i+1);
     var nb=n.replace(/[0-9]/g,function(d){return "০১২৩৪৫৬৭৮৯".charAt(+d)});
     th+='<button data-tab="'+t[0]+'"'+(state.tab===t[0]?' class="on"':'')+'>'+
-        '<span class="tabno">'+n+'</span>'+esc(t[1])+
+        '<span class="tabno">'+n+'</span>'+esc(t[1])+(t[0]==="election"?' \u2197':'')+
         '<span class="bn"><span class="tabno">'+nb+'</span>'+esc(t[2])+'</span></button>';
   });
   $("tabs").innerHTML=th;
   var tb=$("tabs").querySelectorAll("button");
-  for(var i=0;i<tb.length;i++)tb[i].onclick=function(){openTab(this.getAttribute("data-tab"))};
+  for(var i=0;i<tb.length;i++)tb[i].onclick=function(){
+    var t=this.getAttribute("data-tab");
+    if(t==="election")return openElectionMap();
+    openTab(t);
+  };
 
   var now=new Date(), dhaka;
   try{
@@ -1967,7 +1971,7 @@ function lineChart(ser,e,months){
    union records, and its stylesheet uses .brand, .dek and ids
    like #map and #card, which would collide with this page.
    ========================================================= */
-var ELECTION_URL = "election-map.html";   /* sits beside index.html on the host */
+var ELECTION_URL = "/ElectionMapV03/";   /* live deployment on the same host */
 var electionAsked = false;
 
 function renderElection(){
@@ -1976,16 +1980,22 @@ function renderElection(){
   $("elSub").innerHTML=L("Turnout at every Election Commission polling centre, the alliance that carried each constituency, and the totals for all 4,500-plus unions. Switch between centres, unions and seats, shade by margin or turnout, and tap any union for its result card.",
     "নির্বাচন কমিশনের প্রতিটি ভোটকেন্দ্রের উপস্থিতি, প্রতিটি আসনে বিজয়ী জোট, এবং সাড়ে চার হাজারের বেশি ইউনিয়নের মোট ফল। কেন্দ্র, ইউনিয়ন ও আসনের মধ্যে বদল করুন, ব্যবধান বা উপস্থিতি অনুযায়ী রং দেখুন, যেকোনো ইউনিয়নে ক্লিক করে ফলের কার্ড দেখুন।")+
     ' <span class="badge hc">Election Commission results</span>';
-  $("elMeta").innerHTML=Lp("A separate page, shown here in place. Built from published EC results; it is not part of the daily complexity feed.",
+  $("elMeta").innerHTML=Lp("A separate page that opens in its own browser tab. Built from published EC results; it is not part of the daily complexity feed.",
     "এটি আলাদা একটি পাতা, এখানেই দেখানো হচ্ছে। প্রকাশিত ইসি ফলাফল থেকে তৈরি; দৈনিক জটিলতা ফিডের অংশ নয়।");
-  $("elOpen").innerHTML='OPEN FULL SCREEN ↗<span class="bn">পূর্ণ পর্দায় খুলুন</span>';
+  $("elOpen").innerHTML='OPEN ELECTION MAP ↗<span class="bn">নির্বাচনী ম্যাপ খুলুন</span>';
+  $("elOpen").setAttribute("target","_blank"); $("elOpen").setAttribute("rel","noopener");
   $("elOpen").setAttribute("href",ELECTION_URL);
   $("elFoot").innerHTML=Lp("The map is built for a full window — open it full screen for the clearest view on a laptop or a projector.",
     "ম্যাপটি পূর্ণ পর্দার জন্য তৈরি — ল্যাপটপ বা প্রজেক্টরে পরিষ্কার দেখতে পূর্ণ পর্দায় খুলুন।");
-  $("elLoadT").innerHTML=L("Loading the union map","ইউনিয়ন ম্যাপ লোড হচ্ছে");
-  $("elLoadD").innerHTML=L("About 8.5 MB of boundaries and union records. The first open can take a few seconds on a slow connection; after that your browser keeps it.",
-    "প্রায় ৮.৫ মেগাবাইট সীমানা ও ইউনিয়নের তথ্য। ধীরগতির সংযোগে প্রথমবার খুলতে কয়েক সেকেন্ড লাগতে পারে; এরপর ব্রাউজারেই থেকে যাবে।");
+  /* elLoadT / elLoadD are written only by the fallback card below. */
 
+  /* No iframe any more: the map is a live page of its own at ELECTION_URL and tab 09
+     opens it directly. This panel is only reached when a popup blocker stopped that. */
+  if($("elLoadT"))$("elLoadT").innerHTML=L("Open the Election Map","নির্বাচনী ম্যাপ খুলুন");
+  if($("elLoadD"))$("elLoadD").innerHTML=L("This map opens in its own browser tab. If nothing happened, your browser blocked it — use the button above.",
+    "এই ম্যাপটি নিজস্ব ব্রাউজার ট্যাবে খোলে। কিছু না হলে আপনার ব্রাউজার সেটি আটকেছে — উপরের বোতামটি ব্যবহার করুন।");
+  if($("elLoad"))$("elLoad").style.display="";
+  if($("elFrame"))$("elFrame").style.display="none";
   if(electionAsked)return;
   electionAsked=true;
   var fr=$("elFrame");
@@ -2007,7 +2017,7 @@ function renderElection(){
       '<div class="d">'+L("Check that election-map.html sits beside index.html on the server.",
         "সার্ভারে index.html-এর পাশে election-map.html আছে কি না দেখুন।")+'</div>';
   };
-  fr.src=ELECTION_URL;
+  /* fr.src deliberately not set - nothing is embedded */
 }
 
 function renderEcon(){
@@ -2749,6 +2759,25 @@ function renderMethod(){
 }
 
 /* ---------- tabs ---------- */
+/* Tab 09 is a launcher, not a view. Clicking it opens the election map in a NEW
+   browser tab and leaves the dashboard exactly where it was - same window, same
+   selected tab, same lens and time window. Navigating away in place was the other
+   option and was rejected: it loses the reader’s state, and Back returns them to a
+   reloaded page. If the browser blocks the popup we fall back to the panel, which
+   carries a manual link, so a blocked popup is never a dead click. */
+function openElectionMap(){
+  var w=null;
+  /* NB: passing "noopener" as a feature makes window.open return null by spec,
+     which is indistinguishable from a blocked popup. Open plainly, then sever
+     the opener by hand so the new tab still cannot reach back into this one. */
+  try{ w=window.open(ELECTION_URL,"_blank"); if(w)try{w.opener=null}catch(e2){} }catch(e){}
+  if(!w){ openTab("election"); return; }           /* blocked - show the panel instead */
+  var n=document.createElement("div");
+  n.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:26px;z-index:99;background:#0E2138;border:1px solid #C8A24A;border-radius:8px;padding:11px 18px;color:#F4EFE4;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.5);text-align:center";
+  n.innerHTML='Election Map opened in a new tab<span class="bn">নির্বাচনী ম্যাপ নতুন ট্যাবে খুলেছে</span>';
+  document.body.appendChild(n);
+  setTimeout(function(){ if(n.parentNode)n.parentNode.removeChild(n); },3200);
+}
 function openTab(t){
   state.tab=t;
   if($("slide"))closeSlide();
