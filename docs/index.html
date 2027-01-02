@@ -732,7 +732,7 @@ var BUILD="V09", BUILD_DATE="2027-01-02", EPOCH="2027-01";
 var PAGE_BUILD="V09", VERSION_UPDATED="2027-01-02";   /* this page's own version; never overwritten by the feed */
 
 /* ---------- language helper ---------- */
-var state={lang:"both",role:"district",scale:"24h",kpi:"all",ministry:"",tab:"map",dist:"Dhaka",minSort:"alert",mapmode:"map",kview:"pm",kmin:"m01",ksort:"index",cdDiv:"",cdLens:"",cdN:50,zone:"",econ:"infl",econRange:24,fcH:"7d",trendN:12};
+var state={lang:"both",role:"district",scale:"14d",kpi:"all",ministry:"",tab:"map",dist:"Dhaka",minSort:"alert",mapmode:"map",kview:"pm",kmin:"m01",ksort:"index",cdDiv:"",cdLens:"",cdN:50,zone:"",econ:"infl",econRange:24,fcH:"7d",trendN:12};
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 /* Single bilingual build: English is the base label, Bangla runs beneath it. */
 function L(en,bn){return esc(en)+'<span class="bn">'+esc(bn)+'</span>'}
@@ -2880,6 +2880,15 @@ function loadLive(done){
     for(var j=0;j<b.length;j++)b[j].classList.toggle("on",b[j]===this);
     openTab(state.role==="district"?"district":"national");
   };
+  /* Sync every segmented control to state at load. The static markup had
+     14 D marked "on" while state.scale was "24h", so the page showed 24-hour
+     numbers under a 14-day highlight until the first click. */
+  [["roleSeg","role"],["scaleSeg","scale"]].forEach(function(p){
+    var el=$(p[0]); if(!el)return;
+    var bs=el.querySelectorAll("button");
+    for(var i=0;i<bs.length;i++)
+      bs[i].classList.toggle("on", bs[i].getAttribute("data-"+p[1])===state[p[1]]);
+  });
   var ss=$("scaleSeg").querySelectorAll("button");
   for(var s=0;s<ss.length;s++)ss[s].onclick=function(){
     state.scale=this.getAttribute("data-scale");
