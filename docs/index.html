@@ -441,6 +441,7 @@ footer .bnx{font-family:var(--bn);font-size:11px}
 <div class="seg-label">Window / সময়সীমা</div>
 <div class="seg" id="scaleSeg">
 <button class="" data-scale="24h">24 H<span class="b2">২৪ ঘণ্টা</span></button>
+<button class="" data-scale="3d">3 D<span class="b2">৩ দিন</span></button>
 <button class="" data-scale="7d">7 D<span class="b2">৭ দিন</span></button>
 <button class="on" data-scale="14d">14 D<span class="b2">১৪ দিন</span></button>
 </div>
@@ -855,7 +856,7 @@ var MINISTRIES=[
 function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function val(key,lo,hi){var t=hash(EPOCH+"|"+key)+0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);
   return lo+(((t^t>>>14)>>>0)/4294967296)*(hi-lo)}
-var SCALES={"24h":24,"7d":168,"14d":336};
+var SCALES={"24h":24,"3d":72,"7d":168,"14d":336};
 /* COMPLEXITY ENGINE (V07)
    Every 0-100 figure on this dashboard is now one scale: COMPLEXITY, 1 to 100.
    1 is the simplest state a district or ministry can be in; 100 is the most
@@ -893,7 +894,7 @@ function sentiment(score){return Math.max(-5,Math.min(5,Math.round((52-score)/10
 function velocity(dist,kpi,scale){return Math.round(val(dist+"|"+kpi+"|vel|"+scale,-38,42))}
 function signalVolume(dist,scale){
   var b=val(dist+"|vol",900,52000);
-  var f=scale==="24h"?1:scale==="7d"?5.4:9.7;
+  var f=scale==="24h"?1:scale==="3d"?2.5:scale==="7d"?5.4:9.7;
   return Math.round(b*f);
 }
 function bandColor(v){return v<21?"#2E9E6B":v<41?"#8FB94C":v<61?"#D99A2B":v<81?"#D0682E":"#C44536"}
@@ -1753,7 +1754,9 @@ function renderZoneSummary(){
            '<b>'+BN(c.amber)+'টি জেলা হলুদ বা ইটরঙা</b> (জটিলতা ৪১–৮০): মাঝারি থেকে বেশি জটিলতা; দায়িত্বপ্রাপ্ত কর্মকর্তাকে অবহিত করে মাঠ পর্যায়ে ব্যবস্থা নিতে হবে।')+
     line(3,'<b>'+c.red+' districts are red</b> (complexity 81–100): very high complexity, for immediate escalation to division and ministry level.',
            '<b>'+BN(c.red)+'টি জেলা লাল</b> (জটিলতা ৮১–১০০): খুব বেশি জটিলতা, অবিলম্বে বিভাগ ও মন্ত্রণালয় পর্যায়ে জানাতে হবে।')+
-    '<div style="color:#8FA3B8;font-size:11.5px;margin-top:6px">'+Lp("Lens","লেন্স")+': '+esc(lensName)+' · '+state.scale.toUpperCase()+'</div>';
+    '<div style="color:#8FA3B8;font-size:11.5px;margin-top:6px">'+Lp("Lens","লেন্স")+': '+esc(lensName)+' · '+state.scale.toUpperCase()+
+    (state.scale==="3d"?' · <span style="color:#D99A2B">'+Lp("3-day figures are recomputed in the page from the cited events and carry no day-to-day smoothing, so they move more sharply than the other windows",
+      "৩ দিনের সংখ্যা এই পাতাতেই উল্লিখিত ঘটনাগুলো থেকে পুনর্গণনা করা, দিন-প্রতিদিনের মসৃণকরণ নেই, তাই অন্য সময়সীমার চেয়ে দ্রুত ওঠানামা করে")+'</span>':'')+'</div>';
   /* proportion bar */
   var bar="";
   ZONES.forEach(function(z){
@@ -2721,6 +2724,8 @@ function renderMethod(){
     "এই মডেলটি গবেষণা ও উন্নয়ন পর্যায়ে রয়েছে। এটি ১৪ দিনের জটিলতা ধারা ও রেকর্ডকৃত ইভেন্ট ইতিহাস থেকে আগামী ৭ দিন, ১৪ দিন ও ১ মাসের প্রত্যাশিত ইভেন্ট সংখ্যা ও সম্ভাবনা প্রক্ষেপণ করে, এবং ফল তিনটি ম্যাট্রিক্সে দেখায়: ইস্যু লেন্স × বিভাগ, জেলা × লেন্স, এবং নামভিত্তিক নজরদারি তালিকা। ফলাফলের বিপরীতে ব্যাক-টেস্ট করা হয়নি এবং কোনো পরিচালনাগত নিশ্চয়তা নেই, তাই এটি পরিকল্পনা ও নজরদারির জন্য — মোতায়েনের আদেশ বা জনসম্মুখে বক্তব্যের জন্য নয়।");
 
   h+=H("13. Build record","১৩. সংস্করণ তথ্য");
+  h+=P("The 3-day window is derived inside this page, not carried by the feed. The feed publishes three windows — 24 hours, 7 days and 14 days. The 3-day figure is recomputed here from the same cited events the feed carries, by the same rule: each event in the last 72 hours contributes a severity weight (Low 1, Moderate 2, High 4, Critical 7), the weights are summed per district and lens, and the score is 18 plus 9 times that sum, capped at 100. Interpolating between the 24-hour and 7-day numbers was rejected, because that would produce a figure no event stands behind. One difference is worth knowing before using it: the other three windows are smoothed against the previous day’s value for the same window, which damps a single news cycle; there is no previous 3-day file to smooth against, so the 3-day figure is raw and will move more sharply. For the same reason its improving-versus-declining column reads zero — there is nothing yet to compare it with. Both resolve once the daily job begins writing a 3-day column of its own.",
+    "৩ দিনের সময়সীমা এই পাতার ভেতরেই গণনা করা, ফিড থেকে আসে না। ফিড তিনটি সময়সীমা প্রকাশ করে — ২৪ ঘণ্টা, ৭ দিন ও ১৪ দিন। ৩ দিনের সংখ্যা ফিডেরই উল্লিখিত ঘটনাগুলো থেকে একই নিয়মে পুনর্গণনা করা হয়: গত ৭২ ঘণ্টার প্রতিটি ঘটনা একটি তীব্রতা-মান যোগ করে (নিম্ন ১, মাঝারি ২, উচ্চ ৪, সংকটাপন্ন ৭), জেলা ও লেন্স অনুযায়ী সেগুলো যোগ হয়, এবং স্কোর হয় ১৮ + ৯ × সেই যোগফল, সর্বোচ্চ ১০০। ২৪ ঘণ্টা ও ৭ দিনের মাঝামাঝি অনুমান করা হয়নি, কারণ তাতে এমন সংখ্যা তৈরি হতো যার পেছনে কোনো ঘটনা নেই। ব্যবহারের আগে একটি পার্থক্য জানা দরকার: অন্য তিনটি সময়সীমা আগের দিনের মানের সঙ্গে মসৃণ করা হয়, যা একদিনের সংবাদচক্রের ধাক্কা কমায়; ৩ দিনের জন্য আগের কোনো ফাইল নেই, তাই এটি কাঁচা এবং দ্রুত ওঠানামা করবে। একই কারণে এর উন্নতি-অবনতির ঘরে শূন্য দেখাবে — তুলনা করার মতো কিছু এখনো নেই। দৈনিক কাজটি নিজস্ব ৩ দিনের কলাম লেখা শুরু করলেই দুটিই মিটে যাবে।");
   h+=P("Build "+BUILD+" dated "+BUILD_DATE+", data epoch "+EPOCH+". This release makes the Heat Map the first tab and the Command Deck the second, opens the map with a three-line green / yellow-brick / red summary whose bands filter the map when tapped, adds an improving-versus-declining district matrix under the map, and adds the Economic Signals and Event Forecast tabs. The previous release put every 0-100 figure on one scale — complexity, 1 to 100, where low is good — renames the Ministry KPI Index to the Ministry Complexity Index, and refreshes the data epoch. Sentiment keeps its −5 to +5 scale. The system is ready to connect with live data: attach the feeds and these same screens fill with live figures. There is one version of this dashboard, not a separate English and Bangla build. English carries the labels — district names, ministry names, headings and table columns — and every explanation, band name, event line and instruction is written in Bangla directly beneath it, so a district officer, a ministry desk officer and a cabinet-level reader can all use the same screen without switching anything.",
     "সংস্করণ "+BUILD+", তারিখ "+BUILD_DATE+", তথ্য পর্ব "+EPOCH+"। এই সংস্করণে হিট ম্যাপ প্রথম ট্যাব ও কমান্ড ডেক দ্বিতীয় ট্যাব হয়েছে, ম্যাপের শুরুতে সবুজ / হলুদ-ইটরঙা / লাল তিন লাইনের সারাংশ যুক্ত হয়েছে যার স্তরে ক্লিক করলে ম্যাপ সেই জেলাগুলোতেই সীমিত হয়, ম্যাপের নিচে উন্নতি-অবনতির তুলনামূলক ম্যাট্রিক্স এসেছে, এবং অর্থনৈতিক সংকেত ও ইভেন্ট পূর্বাভাস ট্যাব যুক্ত হয়েছে। আগের সংস্করণে সব ০-১০০ সংখ্যা একটিই স্কেলে আনা হয়েছিল — জটিলতা, ১ থেকে ১০০, কম হলে ভালো — মন্ত্রণালয় কেপিআই সূচকের নাম হয়েছে মন্ত্রণালয় জটিলতা সূচক, এবং তথ্য পর্ব হালনাগাদ হয়েছে। জনমনোভাব −৫ থেকে +৫ স্কেলেই আছে। সিস্টেম লাইভ ডেটার সঙ্গে সংযোগের জন্য প্রস্তুত: উৎস যুক্ত করলেই এই পর্দাগুলো লাইভ সংখ্যায় ভরে যাবে। এই ড্যাশবোর্ডের একটিই সংস্করণ, ইংরেজি ও বাংলার আলাদা সংস্করণ নেই। লেবেল — জেলা ও মন্ত্রণালয়ের নাম, শিরোনাম ও টেবিলের কলাম — ইংরেজিতে, আর প্রতিটি ব্যাখ্যা, স্তরের নাম, ইভেন্ট ও নির্দেশনা ঠিক তার নিচে বাংলায় লেখা। ফলে জেলা কর্মকর্তা, মন্ত্রণালয়ের ডেস্ক কর্মকর্তা ও মন্ত্রিপরিষদ পর্যায়ের পাঠক একই স্ক্রিন কোনো পরিবর্তন ছাড়াই ব্যবহার করতে পারবেন।");
 
@@ -2763,21 +2768,61 @@ var BUILTIN_FEED = {"meta":{"build":"V08","data_date":"2027-01-02","generated_at
 var LIVE = null, LIVE_STATE = "builtin";   /* builtin | live | failed */
 var WIDX = {"24h":0,"7d":1,"14d":2};
 
+/* ---- 3-DAY WINDOW, DERIVED IN THE PAGE ------------------------------------
+   The feed carries three windows only: 24h, 7d, 14d. It has no 3-day column.
+   Interpolating between the 24h and 7d numbers would invent a reading, so the
+   3-day value is recomputed here from the feed’s OWN cited events, using the
+   data contract’s step 3 unchanged:
+       pressure = sum of severity weights over events with h <= 72
+                  (Low 1, Moderate 2, High 4, Critical 7)
+       value    = clamp(1, 100, round(18 + 9 x pressure))
+   ONE DECLARED DIFFERENCE: the other three windows are smoothed 0.65/0.35
+   against the previous day’s value for the same window. No previous 3-day
+   value exists, so this one is RAW and will move more sharply day to day until
+   the daily job writes a 3d column of its own. Deltas return 0 for the same
+   reason — there is nothing to compare against.
+   -------------------------------------------------------------------------- */
+var SEV_W={"Low":1,"Moderate":2,"High":4,"Critical":7};
+var D3_HOURS=72, _d3cache=null;
+function d3Pressure(){
+  if(_d3cache)return _d3cache;
+  var m={};
+  for(var i=0;i<EVENTS.length;i++){
+    var e=EVENTS[i];
+    if(!(e.hoursAgo<=D3_HOURS))continue;
+    var k=e.dist+"|"+e.kpi;
+    m[k]=(m[k]||0)+(SEV_W[e.sev&&e.sev[0]]||1);
+  }
+  _d3cache=m; return m;
+}
+function d3Lens(dist,kpi){
+  var p=d3Pressure()[dist+"|"+kpi]||0;
+  return Math.max(1,Math.min(100,Math.round(18+9*p)));
+}
+
 function liveDistrict(d){return (LIVE&&LIVE.districts&&LIVE.districts[d])||null}
 function liveNum(v){return (typeof v==="number"&&isFinite(v))?Math.max(1,Math.min(100,Math.round(v))):null}
 
 var _alertScore=alertScore, _minAlert=minAlert, _deltaOf=deltaOf, _ecoSeries=ecoSeries;
 alertScore=function(dist,kpi,scale){
+  if(scale==="3d")return LIVE?d3Lens(dist,kpi):_alertScore(dist,kpi,scale);
   var x=liveDistrict(dist);
   if(x&&x.lens&&x.lens[kpi]){var v=liveNum(x.lens[kpi][WIDX[scale]]); if(v!==null)return v}
   return _alertScore(dist,kpi,scale);
 };
 minAlert=function(dist,mid,scale){
+  if(scale==="3d"){
+    if(!LIVE)return _minAlert(dist,mid,scale);
+    for(var q=0;q<MINISTRIES.length;q++)
+      if(MINISTRIES[q].id===mid)return d3Lens(dist,MINISTRIES[q].lens);
+    return 18;
+  }
   var x=liveDistrict(dist);
   if(x&&x.min&&x.min[mid]){var v=liveNum(x.min[mid][WIDX[scale]]); if(v!==null)return v}
   return _minAlert(dist,mid,scale);
 };
 deltaOf=function(dist,kpi,scale){
+  if(scale==="3d")return 0;   /* no previous 3-day file to compare against */
   var x=liveDistrict(dist);
   if(x&&x.delta&&x.delta[kpi]){var v=x.delta[kpi][WIDX[scale]]; if(typeof v==="number"&&isFinite(v))return Math.round(v)}
   return _deltaOf(dist,kpi,scale);
@@ -2816,7 +2861,7 @@ function applyLiveEvents(list){
 
 function applyLive(obj){
   if(!obj||typeof obj!=="object")throw new Error("not an object");
-  LIVE=obj; LIVE_STATE="live";
+  LIVE=obj; LIVE_STATE="live"; _d3cache=null;
   if(obj.meta){
     if(obj.meta.data_date)BUILD_DATE=obj.meta.data_date;
     if(obj.meta.epoch)EPOCH=obj.meta.epoch;
