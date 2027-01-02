@@ -40,6 +40,11 @@ header{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,#08152
 nav.tabs{display:flex;gap:2px;margin-top:10px;overflow-x:auto}
 nav.tabs button{background:transparent;border:0;border-bottom:3px solid transparent;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.6px;padding:8px 14px;cursor:pointer;white-space:nowrap;transition:all .18s;line-height:1.3}
 nav.tabs button .bn{color:inherit;opacity:.85;font-size:11px}
+nav.tabs button .tabno{font-family:'IBM Plex Mono',monospace;font-size:9px;color:#5A6E85;
+  margin-right:6px;letter-spacing:0;vertical-align:1px}
+nav.tabs button .bn .tabno{font-size:9px;margin-right:5px;vertical-align:0}
+nav.tabs button:hover .tabno{color:var(--sky-soft)}
+nav.tabs button.on .tabno{color:var(--gold);font-weight:600}
 nav.tabs button.on{color:var(--gold);border-bottom-color:var(--gold)}
 nav.tabs button:not(.on):hover{color:var(--cream)}
 
@@ -252,6 +257,27 @@ select:focus,input:focus{outline:1px solid var(--sky)}
 .noname{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);line-height:1.6;margin-top:10px}
 .noname .bnx{font-family:var(--bn);font-size:10.5px}
 
+
+
+/* ---------- election map frame ---------- */
+.elwrap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0B1C30;
+  height:calc(100vh - 250px);min-height:580px}
+.elwrap iframe{width:100%;height:100%;border:0;display:block;background:#0B1C30}
+.elnote{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;text-align:center;padding:26px;background:#0B1C30;z-index:2}
+.elnote .t{font-family:'Playfair Display',Georgia,serif;font-size:19px;color:var(--cream)}
+.elnote .t .bn{font-family:var(--bn);font-size:14px;font-style:normal}
+.elnote .d{font-size:13px;color:var(--muted);max-width:560px;line-height:1.65}
+.elnote .d .bn{font-family:var(--bn);font-size:12.5px;color:#9FB0C2;display:block;margin-top:3px}
+.elnote .sp{width:34px;height:34px;border:2px solid var(--line);border-top-color:var(--gold);
+  border-radius:50%;animation:elspin .9s linear infinite}
+@keyframes elspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.elnote .sp{animation:none;border-top-color:var(--line)}}
+.elbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.elopen{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.6px;color:#0A1A2E;background:var(--gold);
+  border:0;border-radius:7px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block;line-height:1.3}
+.elopen:hover{background:var(--gold-soft)}
+.elopen .bn{font-family:var(--bn);font-size:11px;display:block;letter-spacing:0}
 
 /* ---------- zone summary / trend / economy / forecast (V08) ---------- */
 .zsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px}
@@ -659,6 +685,27 @@ footer .bnx{font-family:var(--bn);font-size:11px}
 <div class="mxwrap" id="ecMatrix"></div>
 </div>
 </section>
+
+<!-- ============ UNION ELECTION MAP ============ -->
+<section class="hidden" id="tab-election">
+<div class="panel">
+<h2 id="elH2"></h2>
+<div class="sub" id="elSub"></div>
+<div class="elbar">
+<div class="tnote" id="elMeta" style="margin:0"></div>
+<a class="elopen" id="elOpen" href="election-map.html" rel="noopener" target="_blank"></a>
+</div>
+<div class="elwrap">
+<div class="elnote" id="elLoad">
+<div class="sp"></div>
+<div class="t" id="elLoadT"></div>
+<div class="d" id="elLoadD"></div>
+</div>
+<iframe id="elFrame" loading="lazy" title="Union Election Map"></iframe>
+</div>
+<div class="tnote" id="elFoot"></div>
+</div>
+</section>
 <!-- ============ METHODOLOGY ============ -->
 <section class="hidden" id="tab-method">
 <div class="panel method" id="methodBody"></div>
@@ -682,7 +729,7 @@ footer .bnx{font-family:var(--bn);font-size:11px}
    Scores/events = Low Confidence illustrative until feeds land.
    ========================================================= */
 var BUILD="V08", BUILD_DATE="2026-12-09", EPOCH="2026-12";
-var PAGE_BUILD="V08", VERSION_UPDATED="2026-12-18";   /* this page's own version; never overwritten by the feed */
+var PAGE_BUILD="V09", VERSION_UPDATED="2027-01-02";   /* this page's own version; never overwritten by the feed */
 
 /* ---------- language helper ---------- */
 var state={lang:"both",role:"district",scale:"24h",kpi:"all",ministry:"",tab:"map",dist:"Dhaka",minSort:"alert",mapmode:"map",kview:"pm",kmin:"m01",ksort:"index",cdDiv:"",cdLens:"",cdN:50,zone:"",econ:"infl",econRange:24,fcH:"7d",trendN:12};
@@ -962,12 +1009,17 @@ var TABS=[["map","HEAT MAP","হিট ম্যাপ"],
           ["district","DISTRICT PROFILE","জেলা প্রোফাইল"],["national","NATIONAL BRIEF","জাতীয় সারসংক্ষেপ"],
           ["kpi","MINISTRY COMPLEXITY INDEX","মন্ত্রণালয় জটিলতা সূচক"],
           ["econ","ECONOMIC SIGNALS","অর্থনৈতিক সংকেত"],
+          ["election","ELECTION MAP","নির্বাচনী ম্যাপ"],
           ["method","METHODOLOGY","পদ্ধতি ও তথ্যসূত্র"]];
 function renderShell(){
   document.body.className="lang-both";
   var th="";
-  TABS.forEach(function(t){
-    th+='<button data-tab="'+t[0]+'"'+(state.tab===t[0]?' class="on"':'')+'>'+L(t[1],t[2])+'</button>';
+  TABS.forEach(function(t,i){
+    var n=(i+1)<10?"0"+(i+1):String(i+1);
+    var nb=n.replace(/[0-9]/g,function(d){return "০১২৩৪৫৬৭৮৯".charAt(+d)});
+    th+='<button data-tab="'+t[0]+'"'+(state.tab===t[0]?' class="on"':'')+'>'+
+        '<span class="tabno">'+n+'</span>'+esc(t[1])+
+        '<span class="bn"><span class="tabno">'+nb+'</span>'+esc(t[2])+'</span></button>';
   });
   $("tabs").innerHTML=th;
   var tb=$("tabs").querySelectorAll("button");
@@ -1888,6 +1940,57 @@ function lineChart(ser,e,months){
     '<path d="'+dline+'" fill="none" stroke="#5E96C8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'+
     dots+lab+'</svg>';
 }
+
+/* =========================================================
+   UNION ELECTION MAP
+   Its own page, mounted in a frame and fetched only when this
+   tab is first opened: it carries about 8.5 MB of TopoJSON and
+   union records, and its stylesheet uses .brand, .dek and ids
+   like #map and #card, which would collide with this page.
+   ========================================================= */
+var ELECTION_URL = "election-map.html";   /* sits beside index.html on the host */
+var electionAsked = false;
+
+function renderElection(){
+  $("elH2").innerHTML='Union <span class="thin">Election Map — Bangladesh 2026</span>'+
+    '<span class="bn">ইউনিয়ন নির্বাচনী ম্যাপ — বাংলাদেশ ২০২৬</span>';
+  $("elSub").innerHTML=L("Turnout at every Election Commission polling centre, the alliance that carried each constituency, and the totals for all 4,500-plus unions. Switch between centres, unions and seats, shade by margin or turnout, and tap any union for its result card.",
+    "নির্বাচন কমিশনের প্রতিটি ভোটকেন্দ্রের উপস্থিতি, প্রতিটি আসনে বিজয়ী জোট, এবং সাড়ে চার হাজারের বেশি ইউনিয়নের মোট ফল। কেন্দ্র, ইউনিয়ন ও আসনের মধ্যে বদল করুন, ব্যবধান বা উপস্থিতি অনুযায়ী রং দেখুন, যেকোনো ইউনিয়নে ক্লিক করে ফলের কার্ড দেখুন।")+
+    ' <span class="badge hc">Election Commission results</span>';
+  $("elMeta").innerHTML=Lp("A separate page, shown here in place. Built from published EC results; it is not part of the daily complexity feed.",
+    "এটি আলাদা একটি পাতা, এখানেই দেখানো হচ্ছে। প্রকাশিত ইসি ফলাফল থেকে তৈরি; দৈনিক জটিলতা ফিডের অংশ নয়।");
+  $("elOpen").innerHTML='OPEN FULL SCREEN ↗<span class="bn">পূর্ণ পর্দায় খুলুন</span>';
+  $("elOpen").setAttribute("href",ELECTION_URL);
+  $("elFoot").innerHTML=Lp("The map is built for a full window — open it full screen for the clearest view on a laptop or a projector.",
+    "ম্যাপটি পূর্ণ পর্দার জন্য তৈরি — ল্যাপটপ বা প্রজেক্টরে পরিষ্কার দেখতে পূর্ণ পর্দায় খুলুন।");
+  $("elLoadT").innerHTML=L("Loading the union map","ইউনিয়ন ম্যাপ লোড হচ্ছে");
+  $("elLoadD").innerHTML=L("About 8.5 MB of boundaries and union records. The first open can take a few seconds on a slow connection; after that your browser keeps it.",
+    "প্রায় ৮.৫ মেগাবাইট সীমানা ও ইউনিয়নের তথ্য। ধীরগতির সংযোগে প্রথমবার খুলতে কয়েক সেকেন্ড লাগতে পারে; এরপর ব্রাউজারেই থেকে যাবে।");
+
+  if(electionAsked)return;
+  electionAsked=true;
+  var fr=$("elFrame");
+  fr.onload=function(){
+    var ok=true;
+    try{
+      var d=fr.contentDocument;
+      if(d&&d.title&&d.title.indexOf("Union Heat Map")<0&&d.title.indexOf("Election")<0)ok=false;
+    }catch(e){}
+    if(ok){ $("elLoad").style.display="none"; }
+    else{
+      $("elLoad").innerHTML='<div class="t">'+L("Map file not found","ম্যাপ ফাইল পাওয়া যায়নি")+'</div>'+
+        '<div class="d">'+L("Upload election-map.html into the same folder as this page, beside index.html, and reload.",
+          "election-map.html ফাইলটি এই পাতার ফোল্ডারে, index.html-এর পাশে আপলোড করে পাতাটি আবার লোড করুন।")+'</div>';
+    }
+  };
+  fr.onerror=function(){
+    $("elLoad").innerHTML='<div class="t">'+L("Map could not be loaded","ম্যাপ লোড করা যায়নি")+'</div>'+
+      '<div class="d">'+L("Check that election-map.html sits beside index.html on the server.",
+        "সার্ভারে index.html-এর পাশে election-map.html আছে কি না দেখুন।")+'</div>';
+  };
+  fr.src=ELECTION_URL;
+}
+
 function renderEcon(){
   $("ecH2").innerHTML='Economic <span class="thin">Signals &amp; Data</span><span class="bn">অর্থনৈতিক সংকেত ও তথ্য</span>';
   $("ecSub").innerHTML=L("Fourteen national indicators, each with 24 months of history. Tap any indicator to open its chart, its month-by-month table and its own statistics.",
@@ -2628,7 +2731,7 @@ function renderMethod(){
 function openTab(t){
   state.tab=t;
   if($("slide"))closeSlide();
-  ["map","deck","events","forecast","district","national","kpi","econ","method"].forEach(function(x){$("tab-"+x).classList.toggle("hidden",x!==t)});
+  ["map","deck","events","forecast","district","national","kpi","econ","election","method"].forEach(function(x){$("tab-"+x).classList.toggle("hidden",x!==t)});
   renderAll();
   window.scrollTo({top:0});
 }
@@ -2640,6 +2743,7 @@ function renderAll(){
   if(state.tab==="national")renderNational();
   if(state.tab==="deck")renderDeck();
   if(state.tab==="econ")renderEcon();
+  if(state.tab==="election")renderElection();
   if(state.tab==="forecast")renderForecast();
   if(state.tab==="kpi")renderKpi();
   if(state.tab==="method")renderMethod();
